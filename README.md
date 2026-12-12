@@ -71,6 +71,11 @@ and KWin to work together. The board's separate Plasma root is launched
 `fllm.service` there. The preview does not test real authentication, PowerVR
 compositing, the on-screen keyboard input method or session handoff.
 
+For a boot-time trial on this split Debian installation, see the
+[VisionFive 2 host service and GDM recovery instructions](packaging/debian/vf2/).
+The host service uses the Plasma root for libraries and the greeter while
+keeping authentication and session selection on the host.
+
 For a native build on a single Debian system with Plasma 6.7.4+, Qt 6.11+,
 KF6 6.30+ and Rust, install the packages in `packaging/debian/build-depends`
 and `rustc`, then run `make debian`. The result is

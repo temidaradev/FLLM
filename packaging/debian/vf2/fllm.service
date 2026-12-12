@@ -1,0 +1,23 @@
+[Unit]
+Description=FLLM for the VisionFive 2
+Conflicts=getty@tty1.service gdm.service
+After=systemd-user-sessions.service getty@tty1.service plymouth-quit.service systemd-logind.service gdm.service
+Wants=systemd-logind.service
+RequiresMountsFor=/opt/fllm-vf2 /opt/plasma68-root /var/lib/FLLM
+PartOf=graphical.target
+OnFailure=gdm.service
+
+[Service]
+Type=exec
+Environment=LANG=C.UTF-8
+Environment=PLASMALOGIN_GREETER_EXEC=/opt/fllm-vf2/greeter
+ExecStartPre=-/usr/bin/udevadm settle --timeout=10
+ExecStart=/usr/bin/fllm
+ExecStartPost=/opt/fllm-vf2/wait-greeter
+ExecStopPost=-/usr/bin/loginctl terminate-user flufflinuxlogin
+TimeoutStartSec=100s
+TimeoutStopSec=15s
+KillMode=mixed
+
+[Install]
+Alias=display-manager.service

@@ -1,0 +1,4 @@
+#!/bin/sh
+unset XDG_CONFIG_HOME XDG_CONFIG_DIRS
+/opt/fllm-vf2/usr/bin/plasma-login-wallpaper &
+exec /opt/fllm-vf2/usr/libexec/plasma-login-greeter

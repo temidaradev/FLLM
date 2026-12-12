@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+base=/opt/fllm-vf2
+root=/opt/plasma68-root
+test "$(id -un)" = flufflinuxlogin
+test -S "$SDDM_SOCKET"
+test -d "$XDG_RUNTIME_DIR"
+mkdir -p "$XDG_RUNTIME_DIR/fllm-kwin"
+exec /usr/bin/bwrap --die-with-parent --unshare-pid --ro-bind "$root" / \
+    --dev-bind /dev /dev --proc /proc --ro-bind /sys /sys --bind /run /run \
+    --tmpfs /tmp --ro-bind "$SDDM_SOCKET" "$SDDM_SOCKET" \
+    --bind /var/lib/FLLM /var/lib/FLLM --chdir /var/lib/FLLM \
+    --ro-bind "$base" "$base" --ro-bind /etc/passwd /etc/passwd \
+    --ro-bind /etc/group /etc/group --ro-bind /etc/machine-id /etc/machine-id \
+    --ro-bind /usr/share/wayland-sessions /usr/share/wayland-sessions \
+    --ro-bind /usr/local/bin /usr/local/bin --tmpfs /usr/share/xsessions \
+    --clearenv --setenv HOME /var/lib/FLLM --setenv USER flufflinuxlogin \
+    --setenv LOGNAME flufflinuxlogin --setenv LANG C.UTF-8 \
+    --setenv PATH "$base/usr/bin:/usr/local/bin:/usr/bin:/bin" \
+    --setenv XDG_DATA_DIRS "$base/usr/share:/usr/local/share:/usr/share" \
+    --setenv QML_IMPORT_PATH "$base/usr/lib/riscv64-linux-gnu/qt6/qml" \
+    --setenv SDDM_SOCKET "$SDDM_SOCKET" --setenv XDG_RUNTIME_DIR "$XDG_RUNTIME_DIR" \
+    --setenv XDG_SESSION_ID "${XDG_SESSION_ID:-}" --setenv XDG_VTNR "${XDG_VTNR:-}" \
+    --setenv XDG_SEAT "$XDG_SEAT" --setenv XDG_SESSION_TYPE wayland \
+    --setenv XDG_SESSION_CLASS greeter --setenv XDG_CURRENT_DESKTOP KDE \
+    --setenv DBUS_SYSTEM_BUS_ADDRESS unix:path=/run/dbus/system_bus_socket \
+    --setenv QT_NO_XDG_DESKTOP_PORTAL 1 --setenv QT_QPA_PLATFORMTHEME kde \
+    --setenv QT_QPA_PLATFORM wayland --setenv QT_QUICK_BACKEND software \
+    --setenv KWIN_COMPOSE Q --setenv KWIN_DISABLE_VULKAN 1 \
+    --setenv KWIN_DRM_DEVICES /dev/dri/card0 --setenv KWIN_FORCE_SW_CURSOR 1 \
+    --setenv FLLM_GREETER_KEYBOARD 1 --setenv KWIN_USE_OVERLAYS 0 \
+    --setenv KWIN_EFFECTS_FORCE_ANIMATIONS 0 --setenv MALLOC_ARENA_MAX 2 \
+    --setenv XDG_CONFIG_HOME "$XDG_RUNTIME_DIR/fllm-kwin" \
+    --setenv XDG_CONFIG_DIRS "$base/usr/share/FLLM/kwin-no-animations:/var/lib/FLLM/.config:/etc/xdg" \
+    /usr/bin/dbus-run-session -- /usr/bin/kwin_wayland --drm \
+    --no-lockscreen --no-global-shortcuts --no-kactivities \
+    --inputmethod "$base/usr/bin/plasma-keyboard" --exit-with-session "$base/ui"

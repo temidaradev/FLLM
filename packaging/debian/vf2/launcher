@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+lib=/opt/plasma68-root/usr/lib/riscv64-linux-gnu
+exec "$lib/ld-linux-riscv64-lp64d.so.1" --library-path "$lib:$lib/libproxy" "/opt/fllm-vf2$0" "$@"

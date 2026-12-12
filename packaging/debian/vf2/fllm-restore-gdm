@@ -1,0 +1,7 @@
+#!/bin/sh
+# Restore the pre-FLLM boot selection. Leave current sessions alone.
+set -eu
+cd /var/backups/fllm-vf2
+cp -a --remove-destination display-manager.service /etc/systemd/system/display-manager.service
+cp -a --remove-destination default-display-manager /etc/X11/default-display-manager
+echo 'GDM restored for the next boot.'

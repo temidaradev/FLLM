@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+for i in $(seq 1 30); do
+    if journalctl -q -b --no-pager -o cat "_SYSTEMD_INVOCATION_ID=${INVOCATION_ID:?}" | grep -Fxq 'Message received from greeter: Connect'; then
+        sleep 4
+        if pgrep -u flufflinuxlogin -x plasma-login-gr >/dev/null ||
+           journalctl -q -b --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$INVOCATION_ID" | grep -Fxq 'Session started true'; then
+            echo 'FLLM greeter connected'
+            exit 0
+        fi
+    fi
+    sleep 2
+done
+echo 'FLLM greeter did not connect in time' >&2
+exit 1
