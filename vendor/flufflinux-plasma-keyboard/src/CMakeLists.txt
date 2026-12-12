@@ -10,7 +10,7 @@ configure_file(config-plasma-keyboard.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config
 find_program(FLLM_KEYBOARD_RUSTC rustc REQUIRED)
 set(accent_policy_object "${CMAKE_CURRENT_BINARY_DIR}/longpresspolicy.o")
 add_custom_command(OUTPUT "${accent_policy_object}"
-    COMMAND "${FLLM_KEYBOARD_RUSTC}" --edition=2021 --crate-type=lib
+    COMMAND "${FLLM_KEYBOARD_RUSTC}" ${FLLM_RUST_FLAGS} --edition=2021 --crate-type=lib
         --emit=obj -C opt-level=2 -C panic=abort -C relocation-model=pic
         "${CMAKE_CURRENT_SOURCE_DIR}/overlay/longpresspolicy.rs" -o "${accent_policy_object}"
     DEPENDS overlay/longpresspolicy.rs VERBATIM)

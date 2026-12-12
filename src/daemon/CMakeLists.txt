@@ -46,7 +46,7 @@ qt_add_dbus_interface(DAEMON_SOURCES "${CMAKE_SOURCE_DIR}/data/interfaces/org.fr
 find_program(FLLM_CONNECTION_RUSTC rustc REQUIRED)
 set(connection_status_library "${CMAKE_CURRENT_BINARY_DIR}/libfllm_connection_status.a")
 add_custom_command(OUTPUT "${connection_status_library}"
-    COMMAND "${FLLM_CONNECTION_RUSTC}" --edition=2021 --crate-type=staticlib
+    COMMAND "${FLLM_CONNECTION_RUSTC}" ${FLLM_RUST_FLAGS} --edition=2021 --crate-type=staticlib
         -C opt-level=2 -C panic=abort -C relocation-model=pic
         "${CMAKE_SOURCE_DIR}/src/common/connection_status.rs" -o "${connection_status_library}"
     DEPENDS "${CMAKE_SOURCE_DIR}/src/common/connection_status.rs" VERBATIM)

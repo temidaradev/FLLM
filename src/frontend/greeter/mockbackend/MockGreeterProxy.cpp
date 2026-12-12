@@ -31,7 +31,7 @@ void MockGreeterProxy::login(const QString &user, const QString &password, const
         break;
     }
 
-    qDebug().nospace() << "Login " << (success ? "success" : "failure") << " with user " << user << ", password " << password << ", session " << sessionTypeName
+    qDebug().nospace() << "Login " << (success ? "success" : "failure") << " with user " << user << ", session " << sessionTypeName
                        << " " << sessionFileName;
 
     if (success) {

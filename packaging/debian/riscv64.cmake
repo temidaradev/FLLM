@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Build with Debian's GNU cross compiler and a matching Qt/KF host tool set.
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR riscv64)
+set(CMAKE_C_COMPILER riscv64-linux-gnu-gcc)
+set(CMAKE_CXX_COMPILER riscv64-linux-gnu-g++)
+set(CMAKE_SYSROOT "/rv" CACHE PATH "Debian riscv64 root")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+set(ENV{PKG_CONFIG_SYSROOT_DIR} "${CMAKE_SYSROOT}")
+set(ENV{PKG_CONFIG_LIBDIR} "${CMAKE_SYSROOT}/usr/lib/riscv64-linux-gnu/pkgconfig:${CMAKE_SYSROOT}/usr/share/pkgconfig")
+set(QT_HOST_PATH "/usr" CACHE PATH "Matching native Qt")
+set(KF6_HOST_TOOLING "/usr/lib/${CMAKE_HOST_SYSTEM_PROCESSOR}-linux-gnu/cmake" CACHE PATH "Native KF tools")
+list(APPEND CMAKE_PROGRAM_PATH "/usr/lib/qt6/libexec")
+# KF6Auth 6.32 otherwise re-roots this host-only path inside the sysroot.
+set(KAUTH_TARGETSFILE "${KF6_HOST_TOOLING}/KF6Auth/KF6AuthToolsTargets.cmake")
+set(QT_HOST_PATH_CMAKE_DIR "${KF6_HOST_TOOLING}")
+foreach(component Core DBus Gui Linguist Qml Quick ShaderTools WaylandScanner Widgets)
+    set(Qt6${component}Tools_DIR "${QT_HOST_PATH_CMAKE_DIR}/Qt6${component}Tools")
+endforeach()

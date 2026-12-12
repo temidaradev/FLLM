@@ -26,6 +26,7 @@ RowLayout {
     // different heights, so fillHeight is required.
 
     id: root
+    property bool preview: false
 
     component PowerMenuItem: PlasmaComponents.MenuItem {
         id: powerItem
@@ -134,7 +135,7 @@ RowLayout {
             PowerMenuItem {
                 text: i18ndc("plasma_login", "Suspend to RAM", "Sleep")
                 icon.name: "system-suspend"
-                visible: PlasmaLogin.SessionManagement.canSuspend
+                visible: !root.preview && PlasmaLogin.SessionManagement.canSuspend
                 height: visible ? implicitHeight : 0
                 onTriggered: {
                     PlasmaLogin.GreeterState.clearPasswords();
@@ -144,7 +145,7 @@ RowLayout {
             PowerMenuItem {
                 text: i18ndc("plasma_login", "Suspend to disk", "Hibernate")
                 icon.name: "system-hibernate"
-                visible: PlasmaLogin.SessionManagement.canHibernate
+                visible: !root.preview && PlasmaLogin.SessionManagement.canHibernate
                 height: visible ? implicitHeight : 0
                 onTriggered: {
                     PlasmaLogin.GreeterState.clearPasswords();
@@ -154,14 +155,14 @@ RowLayout {
             PowerMenuItem {
                 text: i18nd("plasma_login", "Restart")
                 icon.name: "system-reboot"
-                visible: PlasmaLogin.SessionManagement.canReboot
+                visible: !root.preview && PlasmaLogin.SessionManagement.canReboot
                 height: visible ? implicitHeight : 0
                 onTriggered: PlasmaLogin.SessionManagement.requestReboot(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
             }
             PowerMenuItem {
                 text: i18nd("plasma_login", "Shut Down")
                 icon.name: "system-shutdown"
-                visible: PlasmaLogin.SessionManagement.canShutdown
+                visible: !root.preview && PlasmaLogin.SessionManagement.canShutdown
                 height: visible ? implicitHeight : 0
                 onTriggered: PlasmaLogin.SessionManagement.requestShutdown(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
             }

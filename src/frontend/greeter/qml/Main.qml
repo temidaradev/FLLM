@@ -16,7 +16,6 @@ import Qt5Compat.GraphicalEffects
 import org.kde.kirigami as Kirigami
 import org.kde.breeze.components as BreezeComponents
 import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
-import org.kde.plasma.workspace.loginlockscreen as LoginLockScreen
 
 import org.kde.plasma.workspace.keyboardlayout as Keyboards
 import org.kde.plasma.login as PlasmaLogin
@@ -24,6 +23,7 @@ import org.kde.plasma.login as PlasmaLogin
 Item {
     id: root
     anchors.fill: parent
+    property bool preview: false
     property bool loginDisplay: false
     onLoginDisplayChanged: {
         Qt.callLater(showFailure);
@@ -122,11 +122,11 @@ Item {
         }
 
         function onReturnPointerToLoginDisplay(): void {
-            if (root.loginDisplay) greeterEventFilter.centerPointer();
+            if (!root.preview && root.loginDisplay) greeterEventFilter.centerPointer();
         }
 
         function onScreenOffRequested(): void {
-            if (root.loginDisplay) greeterEventFilter.turnOffScreens();
+            if (!root.preview && root.loginDisplay) greeterEventFilter.turnOffScreens();
         }
     }
 
@@ -367,6 +367,7 @@ Item {
 
         Footer {
             id: footer
+            preview: root.preview
             visible: loginScreenRoot.uiVisible
 
             onOskActivated: {

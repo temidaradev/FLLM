@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+set -eu
+cd "$(dirname "$0")/../.."
+build=${BUILD_DIR:-build-debian}
+mkdir -p "$build"
+build=$(cd "$build" && pwd)
+cmake -DFLLM_SOURCE_DIR="$PWD" -DFLLM_BUILD_DIR="$build" -DFLLM_VALIDATE_ONLY=ON -P cmake/StagePackage.cmake
+cmake -S . -B "$build" -G Ninja -DFLLM_DEBIAN=ON -DBUILD_TESTING=OFF \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_SYSCONFDIR=/etc -DKDE_INSTALL_LOCALSTATEDIR=/var \
+    -DKDE_INSTALL_SYSTEMDUNITDIR=lib/systemd -DKDE_INSTALL_SYSTEMDUSERUNITDIR=lib/systemd/user
+cmake -DFLLM_SOURCE_DIR="$PWD" -DFLLM_BUILD_DIR="$build" -DFLLM_PREPARE_SOURCE=ON -P cmake/SourcePackage.cmake
+cmake --build "$build" --parallel "${JOBS:-2}"
+stage=$(mktemp -d "$build/stage.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+DESTDIR="$stage" cmake --install "$build"
+cmake -DFLLM_SOURCE_DIR="$PWD" -DFLLM_BUILD_DIR="$build" -DFLLM_STAGING_DIR="$stage" -P cmake/SourcePackage.cmake
+install -m755 packaging/debian/preview-vf2 "$stage/preview-vf2"
+tar -C "$stage" -czf "$build/fllm-debian.tar.gz.tmp" .
+mv "$build/fllm-debian.tar.gz.tmp" "$build/fllm-debian.tar.gz"
+echo "Debian test bundle ready at $build/fllm-debian.tar.gz"

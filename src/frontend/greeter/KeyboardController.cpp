@@ -85,7 +85,10 @@ void KeyboardController::selectUser(const QString &user)
         m_proxy->requestKeyboardConfig(m_serial, user);
         if (!m_applying) m_timeout.start();
     } else if (!m_proxy) {
-        receive(m_serial, "{}");
+        // A mock greeter has no dedicated KWin. Keep the test desktop's layout.
+        m_localeResolved = true;
+        m_ready = true;
+        emit changed();
     } else {
         m_timeout.start();
     }

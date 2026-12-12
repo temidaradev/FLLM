@@ -21,6 +21,60 @@ https://invent.kde.org/plasma/plasma-login-manager/-/issues/48
     - Pairing trusted bluetooth devices
     - Login to known Wi-Fi for remote LDAP
 
+### Debian riscv64 and VisionFive 2
+
+Build on a Mac or Linux workstation with Docker BuildKit. The builder uses
+native Qt and KDE tools, a Debian sid riscv64 sysroot, a GNU cross compiler
+and Rust's `riscv64gc-unknown-linux-gnu` standard library. No vector extension
+is required. The build uses Debian's PAM policy and Qt multiarch directories.
+
+```sh
+make riscv64 JOBS=6
+python3 tests/check-riscv64.py
+```
+
+The result is `build-riscv64/fllm-debian-riscv64.tar.gz`, a **test bundle**.
+It contains the daemon, greeter, helpers, wallpaper, keyboard, settings
+modules, systemd units and corresponding source. Extract it into an empty
+directory in your home. Do not unpack it over the running system.
+
+On the VisionFive 2 configuration with GDM on the host and Plasma in
+`/opt/plasma68-root`, copy the archive to the board's home directory.
+From a terminal in the board's Plasma Wayland session, run
+
+```sh
+mkdir -p "$HOME/fllm-test"
+tar -xzf "$HOME/fllm-debian-riscv64.tar.gz" -C "$HOME/fllm-test"
+vf2-host-run "$HOME/fllm-test/preview-vf2"
+```
+
+From a **host** Wayland terminal, run `"$HOME/fllm-test/preview-vf2"` directly.
+The launcher needs bubblewrap on the host. It mounts the Plasma root read-only,
+uses the current Wayland socket, a private D-Bus session, temporary settings
+and software rendering. Set `PLASMA_ROOT` on the host if the path differs.
+The preview opens in one window and uses the desktop's current keyboard layout.
+Use only dummy input. A wrong password should show an error. The mock password
+`mypassword` with a nonempty username closes the preview.
+
+This tests the UI, including the board's Wayland client path. It leaves GDM
+in place. Real login requires the daemon, PAM, logind, the greeter user manager
+and KWin to work together. The board's separate Plasma root is launched
+**after** host login and does not provide those host services. Do not enable
+`fllm.service` there. The preview does not test real authentication, PowerVR
+compositing, the on-screen keyboard input method or session handoff.
+
+For a native build on a single Debian system with Plasma 6.7.4+, Qt 6.11+,
+KF6 6.30+ and Rust, install the packages in `packaging/debian/build-depends`
+and `rustc`, then run `make debian`. The result is
+`build-debian/fllm-debian.tar.gz`. On a matching desktop with the dependencies
+in `packaging/debian/preview-depends`, the extracted greeter can also be tested
+offscreen with a temporary home and a private session bus.
+
+```sh
+HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+    FLLM_TEST_FAILURE="Test login error" dbus-run-session -- ./usr/libexec/plasma-login-greeter --preview
+```
+
 ### Build and stage for Fluff Linux packaging
 
 Version: **2026.12-3** (`2026.12` application version, package release `3`).
@@ -39,8 +93,8 @@ onto the host, enable services, or create a package archive.
 
 The root `.PKGINFO` is the single source of truth for the release version.
 CMake reads its application version and package release from that file.
-Staging calculates
-`size` and `builddate`; `SOURCE_DATE_EPOCH` can supply a reproducible timestamp.
+Staging reads the installed daemon’s ELF header to set `arch` to `x86_64`
+or `riscv64` and calculates `size` and `builddate`; `SOURCE_DATE_EPOCH` can supply a reproducible timestamp.
 Successful staging replaces previous output. Failed compilation or installation
 preserves the previous `fakeroot/`. Keep personal files outside that directory.
 

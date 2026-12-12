@@ -19,7 +19,7 @@
 #include <KLocalizedQmlContext>
 #include <KPackage/PackageLoader>
 #include <LayerShellQt/Window>
-#include <PlasmaQuick/PlasmaQuick>
+#include "../PlasmaEngine.h"
 
 #include "plasmaloginsettings.h"
 
@@ -30,7 +30,7 @@
 
 WallpaperApp::WallpaperApp(int &argc, char **argv)
     : QGuiApplication(argc, argv)
-    , m_engine(PlasmaQuick::globalEngine())
+    , m_engine(plasmaLoginEngine())
 {
     setQuitOnLastWindowClosed(false);
     MemoryDiagnostics::timer(this);

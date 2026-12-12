@@ -32,3 +32,12 @@ fakeroot: build
 
 check-translations:
 	python3 tests/translations/check.py
+
+.PHONY: debian
+debian:
+	JOBS="$(JOBS)" ./packaging/debian/build
+
+.PHONY: riscv64
+riscv64:
+	docker build -f packaging/debian/Dockerfile --build-arg JOBS="$(JOBS)" \
+		--output type=local,dest=build-riscv64 .

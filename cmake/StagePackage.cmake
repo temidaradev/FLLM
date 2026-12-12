@@ -41,6 +41,9 @@ if(build_in_destination OR build STREQUAL source)
 endif()
 
 file(READ "${source}/.PKGINFO" metadata)
+if(NOT metadata MATCHES "(^|\n)arch = @FLLM_ARCH@\n")
+    message(FATAL_ERROR "Missing architecture placeholder in .PKGINFO")
+endif()
 foreach(field builddate size)
     string(REGEX MATCHALL "(^|\n)${field} = [^\n]*" fields "${metadata}")
     list(LENGTH fields count)
@@ -68,6 +71,14 @@ if(NOT installed STREQUAL "0")
     file(REMOVE_RECURSE "${staging}")
     message(FATAL_ERROR "Staging failed; the previous fakeroot was left unchanged.")
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/PackageArchitecture.cmake")
+fllm_package_architecture("${staging}/usr/bin/fllm" arch)
+if(NOT arch)
+    file(REMOVE_RECURSE "${staging}")
+    message(FATAL_ERROR "Unsupported FLLM binary. Expected x86_64 or riscv64 Linux ELF.")
+endif()
+string(REPLACE "@FLLM_ARCH@" "${arch}" metadata "${metadata}")
 
 # Verify the compiled inputs and include their complete corresponding source.
 execute_process(COMMAND "${CMAKE_COMMAND}"

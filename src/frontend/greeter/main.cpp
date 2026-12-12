@@ -22,7 +22,7 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 #include <LayerShellQt/Window>
-#include <PlasmaQuick/PlasmaQuick>
+#include "../PlasmaEngine.h"
 #include <kworkspace6/sessionmanagement.h>
 
 #include "backend/GreeterProxy.h"
@@ -43,13 +43,31 @@ class LoginGreeter : public QObject
 {
     Q_OBJECT
 public:
-    explicit LoginGreeter(KeyboardController *keyboard, QObject *parent = nullptr)
+    explicit LoginGreeter(KeyboardController *keyboard, bool preview, QObject *parent = nullptr)
         : QObject(parent)
-        , m_engine(PlasmaQuick::globalEngine())
+        , m_engine(plasmaLoginEngine())
         , m_keyboard(keyboard)
     {
         MemoryDiagnostics::timer(this);
         KLocalization::setupLocalizedContext(m_engine.get());
+        if (preview) {
+            // No layer-shell surfaces or exclusive keyboard grab on a live desktop.
+            auto *view = new QQuickView(m_engine.get(), nullptr);
+            view->QObject::setParent(this);
+            view->setTitle(QStringLiteral("FLLM preview (mock login)"));
+            view->setColor(Qt::darkGray);
+            view->setResizeMode(QQuickView::SizeRootObjectToView);
+            view->resize(1280, 800);
+            view->setInitialProperties({{QStringLiteral("preview"), true}});
+            view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/kde/plasma/login/Main.qml")));
+            if (!view->rootObject()) {
+                QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(1); });
+                return;
+            }
+            view->rootObject()->setProperty("loginDisplay", true);
+            view->show();
+            return;
+        }
         const auto systemLanguages = KLocalizedString::languages();
         const auto systemDirection = QGuiApplication::layoutDirection();
         connect(keyboard, &KeyboardController::languageRequested, this,
@@ -205,15 +223,16 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     parser.addOption(QCommandLineOption(QStringLiteral("test"), QStringLiteral("Run in test mode")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview"), QStringLiteral("Show one window with mock authentication")));
     parser.addHelpOption();
 
     if (fllm_plain_greeter()) qputenv("QT_QUICK_BACKEND", "software");
     QGuiApplication app(argc, argv);
 
-    app.setQuitOnLastWindowClosed(false);
-
     parser.process(app);
-    LoginGreeter::setTestModeEnabled(parser.isSet(QStringLiteral("test")));
+    const bool preview = parser.isSet(QStringLiteral("preview"));
+    app.setQuitOnLastWindowClosed(preview);
+    LoginGreeter::setTestModeEnabled(preview || parser.isSet(QStringLiteral("test")));
 
     auto format = QSurfaceFormat::defaultFormat();
     format.setOption(QSurfaceFormat::ResetNotification);
@@ -221,41 +240,10 @@ int main(int argc, char *argv[])
 
     QQuickWindow::setDefaultAlphaBuffer(true);
     PLASMALOGIN::GreeterProxy *authenticator = nullptr;
+    MockGreeterProxy *mock = nullptr;
     if (LoginGreeter::testModeEnabled()) {
-        auto *mock = new MockGreeterProxy;
+        mock = new MockGreeterProxy;
         qmlRegisterSingletonInstance("org.kde.plasma.login", 0, 1, "Authenticator", mock);
-        if (qEnvironmentVariableIsSet("FLLM_TEST_FAILURE")) {
-            QTimer::singleShot(1500, &app, [mock, &app] {
-                for (auto *window : app.allWindows()) {
-                    auto *view = qobject_cast<QQuickView *>(window);
-                    if (!view || !view->rootObject()) continue;
-                    auto *dialog = view->rootObject()->findChild<QObject *>(QStringLiteral("loginFailureDialog"));
-                    auto *details = view->rootObject()->findChild<QObject *>(QStringLiteral("loginFailureDetails"));
-                    if (!dialog || !details || !dialog->property("visible").toBool()) continue;
-                    // The presentation adds paragraph isolates, but the original report
-                    // must remain unchanged for acknowledgement and diagnostics.
-                    auto shown = details->property("text").toString();
-                    shown.remove(QChar(0x2066));
-                    shown.remove(QChar(0x2068));
-                    shown.remove(QChar(0x2069));
-                    if (shown != mock->m_failureDetails) { app.exit(2); return; }
-                    const auto expectedTitle = qEnvironmentVariable("FLLM_TEST_FAILURE_TITLE");
-                    if (!expectedTitle.isEmpty() && dialog->property("title").toString() != expectedTitle) { app.exit(5); return; }
-                    if (qEnvironmentVariableIsSet("FLLM_TEST_FAILURE_RTL") && app.layoutDirection() != Qt::RightToLeft) { app.exit(6); return; }
-                    const auto image = qEnvironmentVariable("FLLM_TEST_FAILURE_IMAGE");
-                    if (!image.isEmpty()) view->grabWindow().save(image);
-                    mock->dismissFailure();
-                    QTimer::singleShot(1000, &app, [dialog, &app] {
-                        const bool closed = !dialog->property("visible").toBool();
-                        qInfo() << "Failure dialog content/dismissal test:" << closed;
-                        app.exit(closed ? 0 : 3);
-                    });
-                    return;
-                }
-                qCritical() << "Failure dialog was not visible";
-                app.exit(4);
-            });
-        }
     } else {
         qmlRegisterSingletonInstance("org.kde.plasma.login", 0, 1, "Authenticator", authenticator = new PLASMALOGIN::GreeterProxy);
     }
@@ -270,7 +258,40 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("org.kde.plasma.login", 0, 1, "BlurScreenBridge", new BlurScreenBridge);
     qmlRegisterType<GreeterEventFilter>("org.kde.plasma.login", 0, 1, "GreeterEventFilter");
 
-    LoginGreeter greeter(keyboard);
+    LoginGreeter greeter(keyboard, preview);
+    // Start the test delay after QML construction, which can be slow under emulation.
+    if (mock && qEnvironmentVariableIsSet("FLLM_TEST_FAILURE")) {
+        QTimer::singleShot(1500, &app, [mock, &app] {
+            for (auto *window : app.allWindows()) {
+                auto *view = qobject_cast<QQuickView *>(window);
+                if (!view || !view->rootObject()) continue;
+                auto *dialog = view->rootObject()->findChild<QObject *>(QStringLiteral("loginFailureDialog"));
+                auto *details = view->rootObject()->findChild<QObject *>(QStringLiteral("loginFailureDetails"));
+                if (!dialog || !details || !dialog->property("visible").toBool()) continue;
+                // The presentation adds paragraph isolates, but the original report
+                // must remain unchanged for acknowledgement and diagnostics.
+                auto shown = details->property("text").toString();
+                shown.remove(QChar(0x2066));
+                shown.remove(QChar(0x2068));
+                shown.remove(QChar(0x2069));
+                if (shown != mock->m_failureDetails) { app.exit(2); return; }
+                const auto expectedTitle = qEnvironmentVariable("FLLM_TEST_FAILURE_TITLE");
+                if (!expectedTitle.isEmpty() && dialog->property("title").toString() != expectedTitle) { app.exit(5); return; }
+                if (qEnvironmentVariableIsSet("FLLM_TEST_FAILURE_RTL") && app.layoutDirection() != Qt::RightToLeft) { app.exit(6); return; }
+                const auto image = qEnvironmentVariable("FLLM_TEST_FAILURE_IMAGE");
+                if (!image.isEmpty()) view->grabWindow().save(image);
+                mock->dismissFailure();
+                QTimer::singleShot(1000, &app, [dialog, &app] {
+                    const bool closed = !dialog->property("visible").toBool();
+                    qInfo() << "Failure dialog content/dismissal test:" << closed;
+                    app.exit(closed ? 0 : 3);
+                });
+                return;
+            }
+            qCritical() << "Failure dialog was not visible";
+            app.exit(4);
+        });
+    }
     return app.exec();
 }
 

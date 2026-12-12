@@ -1,0 +1,10 @@
+dbus-daemon fonts-dejavu-core plasma-desktoptheme qt6-wayland
+qml6-module-org-kde-breeze qml6-module-org-kde-breeze-components
+qml6-module-org-kde-kcmutils qml6-module-org-kde-kirigami
+qml6-module-org-kde-kirigamiaddons-formcard qml6-module-org-kde-kitemmodels
+qml6-module-org-kde-plasma-clock qml6-module-org-kde-plasma-workspace
+qml6-module-qt5compat-graphicaleffects qml6-module-qtcore
+qml6-module-qtquick-controls qml6-module-qtquick-effects
+qml6-module-qtquick-layouts qml6-module-qtquick-templates
+qml6-module-qtquick-virtualkeyboard qml6-module-qtquick-window
+qt6-svg-plugins breeze-icon-theme breeze-icon-theme-rcc

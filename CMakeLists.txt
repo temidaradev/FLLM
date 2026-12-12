@@ -7,9 +7,21 @@ project(PLASMALOGIN VERSION ${PROJECT_VERSION})
 
 # Options
 option(INSTALL_PAM_CONFIGURATION "Install PAM configuration files" ON)
+option(FLLM_DEBIAN "Use Debian PAM, multiarch paths and Plasma 6.7.4 compatibility" OFF)
+include(cmake/FLLMRust.cmake)
 
 # Version settings
 set(PROJECT_DEP_VERSION "6.7.90")
+if(FLLM_DEBIAN)
+    set(PROJECT_DEP_VERSION "6.7.4")
+    set(PAM_OS_CONFIGURATION "debian" CACHE STRING "PAM profile")
+    set(PAM_CONFIG_DIR "/etc/pam.d" CACHE PATH "Debian PAM policy directory")
+    set(KDE_INSTALL_LIBDIR "lib/${CMAKE_LIBRARY_ARCHITECTURE}" CACHE PATH "Debian multiarch library path")
+    set(KDE_INSTALL_QMLDIR "${KDE_INSTALL_LIBDIR}/qt6/qml" CACHE PATH "Debian Qt imports")
+    set(KDE_INSTALL_QTPLUGINDIR "${KDE_INSTALL_LIBDIR}/qt6/plugins" CACHE PATH "Debian Qt plugins")
+    set(KDE_INSTALL_LIBEXECDIR "libexec" CACHE PATH "Helper programs")
+    set(CMAKE_INSTALL_LIBEXECDIR "libexec" CACHE PATH "Helper programs")
+endif()
 
 set(QT_MIN_VERSION "6.11.0")
 set(KF6_MIN_VERSION "6.30.0")
@@ -38,7 +50,8 @@ include(ECMQtDeclareLoggingCategory)
 include(ECMConfiguredInstall)
 include(ECMQmlModule)
 
-find_package(Qt6 CONFIG REQUIRED Core DBus Gui Qml Quick LinguistTools Test QuickTest ShaderTools)
+find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED Core DBus Gui Qml Quick LinguistTools Test QuickTest ShaderTools)
+find_package(X11 REQUIRED)
 find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS Config Package WindowSystem I18n DBusAddons KCMUtils Auth KIO CoreAddons)
 find_package(PlasmaQuick ${PROJECT_DEP_VERSION} REQUIRED)
 find_package(LayerShellQt ${PROJECT_DEP_VERSION} REQUIRED)

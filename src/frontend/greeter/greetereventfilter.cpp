@@ -59,7 +59,7 @@ void GreeterEventFilter::centerPointer()
     // Qt's QCursor::setPos only warps within the pointer-focused surface.
     for (auto *seat : window->display()->inputDevices()) {
         auto *pointer = seat->pointer();
-        if (!pointer || !pointer->focusSurface()) continue;
+        if (!pointer || !seat->pointerFocus()) continue;
         warp->warp_pointer(window->wlSurface(), pointer->object(),
                            wl_fixed_from_int(m_window->width() / 2),
                            wl_fixed_from_int(m_window->height() / 2), pointer->mEnterSerial);
