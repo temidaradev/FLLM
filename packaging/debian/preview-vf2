@@ -1,28 +1,53 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Run from the VisionFive 2 host desktop, outside the Plasma root.
+# Run on the VisionFive 2 host, outside the Plasma root.
 set -eu
 root=${PLASMA_ROOT:-/opt/plasma68-root}
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ ! -x "$root/usr/bin/dbus-run-session" ]; then
+    echo "Cannot find the Plasma root at $root. Set PLASMA_ROOT to its path." >&2
+    exit 1
+fi
+# Keep the host's system bus, home, user manager and PowerVR environment out
+# of both modes. Only the interactive preview needs a desktop socket.
+isolated() {
+    bwrap --die-with-parent --unshare-pid --ro-bind "$root" / \
+        --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run \
+        --perms 0700 --dir /run/preview --dir /tmp/home \
+        --ro-bind "$here/usr" /tmp/fllm --chdir /tmp/home --clearenv \
+        --setenv PATH /tmp/fllm/bin:/usr/bin:/bin \
+        --setenv HOME /tmp/home --setenv LANG "${LANG:-C.UTF-8}" \
+        --setenv QT_QPA_PLATFORMTHEME kde --setenv XDG_CURRENT_DESKTOP KDE \
+        --setenv XDG_DATA_DIRS /tmp/fllm/share:/usr/local/share:/usr/share \
+        --setenv XDG_RUNTIME_DIR /run/preview --setenv QT_QPA_PLATFORM wayland \
+        --setenv QT_QUICK_BACKEND software "$@"
+}
+if [ "${1:-}" = --headless ]; then
+    LANG=C.UTF-8
+    out=$(mktemp -d "$here/results.XXXXXXXX")
+    echo "Saving test output in $out"
+    if ! isolated --bind "$out" /tmp/results --setenv KWIN_COMPOSE Q \
+        --setenv FLLM_TEST_FAILURE "VisionFive 2 simulated login error" \
+        --setenv FLLM_TEST_FAILURE_IMAGE /tmp/results/failure.png \
+        --setenv FLLM_TEST_GREETER_IMAGE /tmp/results/greeter.png \
+        /usr/bin/dbus-run-session -- timeout -k 5s 90s kwin_wayland \
+        --virtual --width 1440 --height 900 --no-lockscreen --no-global-shortcuts \
+        --no-kactivities --socket wayland-vf2 \
+        --exit-with-session "/tmp/fllm/libexec/plasma-login-greeter --test" \
+        > "$out/test.log" 2>&1 || [ ! -s "$out/failure.png" ] || [ ! -s "$out/greeter.png" ]; then
+        tail -30 "$out/test.log" >&2
+        exit 1
+    fi
+    echo "PASS: virtual Wayland greeter displayed and dismissed the simulated error."
+    exit 0
+fi
 case ${WAYLAND_DISPLAY:-} in
     /*) socket=$WAYLAND_DISPLAY ;;
     *) socket=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/${WAYLAND_DISPLAY:-wayland-0} ;;
 esac
-if [ ! -S "$socket" ] || [ ! -x "$root/usr/bin/dbus-run-session" ]; then
-    echo "Run from a Wayland session on the host with the Plasma root at $root." >&2
+if [ ! -S "$socket" ]; then
+    echo "No Wayland socket. Run with --headless for a virtual display." >&2
     exit 1
 fi
-# Give the preview only the Wayland socket. Do not share the host's system
-# bus, home, user manager, display-manager socket or PowerVR preload.
-exec bwrap --die-with-parent --unshare-pid --ro-bind "$root" / \
-    --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run \
-    --perms 0700 --dir /run/preview --dir /tmp/home \
-    --ro-bind "$socket" /run/preview/wayland-0 \
-    --ro-bind "$here/usr/libexec/plasma-login-greeter" /tmp/greeter \
-    --ro-bind "$here/usr/share/locale" /tmp/share/locale \
-    --chdir /tmp/home --clearenv --setenv PATH /usr/bin:/bin \
-    --setenv HOME /tmp/home --setenv LANG "${LANG:-C.UTF-8}" \
-    --setenv XDG_DATA_DIRS /tmp/share:/usr/local/share:/usr/share \
-    --setenv XDG_RUNTIME_DIR /run/preview --setenv WAYLAND_DISPLAY wayland-0 \
-    --setenv QT_QPA_PLATFORM wayland --setenv QT_QUICK_BACKEND software \
-    /usr/bin/dbus-run-session -- /tmp/greeter --preview
+isolated --ro-bind "$socket" /run/preview/wayland-0 --setenv WAYLAND_DISPLAY wayland-0 \
+    /usr/bin/dbus-run-session -- /tmp/fllm/libexec/plasma-login-greeter --preview

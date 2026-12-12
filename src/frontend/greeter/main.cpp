@@ -279,10 +279,15 @@ int main(int argc, char *argv[])
                 if (!expectedTitle.isEmpty() && dialog->property("title").toString() != expectedTitle) { app.exit(5); return; }
                 if (qEnvironmentVariableIsSet("FLLM_TEST_FAILURE_RTL") && app.layoutDirection() != Qt::RightToLeft) { app.exit(6); return; }
                 const auto image = qEnvironmentVariable("FLLM_TEST_FAILURE_IMAGE");
-                if (!image.isEmpty()) view->grabWindow().save(image);
+                if (!image.isEmpty() && !view->grabWindow().save(image)) { app.exit(7); return; }
                 mock->dismissFailure();
-                QTimer::singleShot(1000, &app, [dialog, &app] {
-                    const bool closed = !dialog->property("visible").toBool();
+                QTimer::singleShot(1000, &app, [dialog = QPointer(dialog), view = QPointer(view), &app] {
+                    const bool closed = dialog && !dialog->property("visible").toBool();
+                    const auto greeterImage = qEnvironmentVariable("FLLM_TEST_GREETER_IMAGE");
+                    if (closed && !greeterImage.isEmpty() && (!view || !view->grabWindow().save(greeterImage))) {
+                        app.exit(7);
+                        return;
+                    }
                     qInfo() << "Failure dialog content/dismissal test:" << closed;
                     app.exit(closed ? 0 : 3);
                 });

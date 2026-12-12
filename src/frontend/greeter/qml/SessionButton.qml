@@ -20,11 +20,15 @@ PlasmaComponents.ComboBox {
     textRole: "display"
 
     visible: count > 1
-    flat: true
+    // Plasma 6.7 paints a button background even with flat enabled. Use
+    // the matching palette instead of the foreground intended for wallpaper.
+    flat: false
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.Button
     displayText: i18nd("plasma_login", "Desktop Session: %1", currentText)
 
     contentItem: QQC2.Label {
-        color: GreeterForeground.color
+        color: root.Kirigami.Theme.textColor
         font: root.font
         horizontalAlignment: Text.AlignLeft
         verticalAlignment: Text.AlignVCenter

@@ -40,17 +40,25 @@ directory in your home. Do not unpack it over the running system.
 
 On the VisionFive 2 configuration with GDM on the host and Plasma in
 `/opt/plasma68-root`, copy the archive to the board's home directory.
-From a terminal in the board's Plasma Wayland session, run
+For an SSH-only test with no desktop session, run these commands on the board.
 
 ```sh
 mkdir -p "$HOME/fllm-test"
 tar -xzf "$HOME/fllm-debian-riscv64.tar.gz" -C "$HOME/fllm-test"
-vf2-host-run "$HOME/fllm-test/preview-vf2"
+"$HOME/fllm-test/preview-vf2" --headless
 ```
+
+This starts a private virtual KWin display, runs the full-screen greeter with
+mock authentication, checks a simulated failure and its dismissal, then exits.
+It saves `failure.png`, `greeter.png` and `test.log` in a new directory beside
+the launcher. No physical display or running Plasma session is required.
+
+For an interactive preview from a terminal inside the separate Plasma root,
+run `vf2-host-run "$HOME/fllm-test/preview-vf2"`.
 
 From a **host** Wayland terminal, run `"$HOME/fllm-test/preview-vf2"` directly.
 The launcher needs bubblewrap on the host. It mounts the Plasma root read-only,
-uses the current Wayland socket, a private D-Bus session, temporary settings
+uses a private D-Bus session, temporary settings
 and software rendering. Set `PLASMA_ROOT` on the host if the path differs.
 The preview opens in one window and uses the desktop's current keyboard layout.
 Use only dummy input. A wrong password should show an error. The mock password
